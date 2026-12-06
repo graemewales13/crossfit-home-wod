@@ -20,7 +20,6 @@ SUBS_PATH = Path(__file__).parent / "substitutions.json"
 with open(SUBS_PATH) as f:
     SUBS = json.load(f)
 
-# Default run pace assumption (minutes per 1600m / mile). Change this later if you want.
 DEFAULT_MILE_PACE_MIN = 8.0
 
 def get_db():
@@ -36,7 +35,8 @@ def init_db():
                 date TEXT,
                 original_wod TEXT,
                 adapted_wod TEXT,
-                result TEXT,
+                total_time TEXT,
+                exercise_weights TEXT,
                 notes TEXT,
                 created_at TEXT
             )
@@ -120,7 +120,6 @@ def adapt_wod(raw: str) -> str:
     for line in raw.splitlines():
         low = line.lower()
         matched = False
-        # Auto-detect run distances and convert
         run_match = re.search(r"(\d[\d,]*)\s*(m|meter|metre|mile)", low)
         if "run" in low and run_match:
             num = float(run_match.group(1).replace(",", ""))
@@ -136,7 +135,6 @@ def adapt_wod(raw: str) -> str:
                         if info.get("always_substitute"):
                             name = sub['name']
                             if "stationary bike" in name.lower() and "run" in low:
-                                # already handled above
                                 continue
                             adapted.append(f"  → {line.strip()}  |  Use: {name}")
                             if "notes" in sub:
@@ -215,10 +213,12 @@ a {{ color: #ff6b35; }}
     <form method="post" action="/log">
       <input type="hidden" name="original" value="{wod['raw'].replace('"', '"')}">
       <input type="hidden" name="adapted" id="adapted-input" value="{adapted.replace('"', '"')}">
-      <label>Result (time / rounds / load):</label><br>
-      <input type="text" name="result" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34 or 5 rounds + 12"><br>
+      <label>Total time:</label><br>
+      <input type="text" name="total_time" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34"><br>
+      <label>Weights used (exercise: weight, one per line):</label><br>
+      <textarea name="exercise_weights" rows="5" style="width:100%; margin:8px 0;" placeholder="hang squat clean: 60kg\npull-ups: bodyweight\ndips: bodyweight"></textarea><br>
       <label>Notes:</label><br>
-      <textarea name="notes" rows="3" style="width:100%; margin:8px 0;"></textarea><br>
+      <textarea name="notes" rows="2" style="width:100%; margin:8px 0;"></textarea><br>
       <button type="submit">Save Log</button>
     </form>
   </div>
@@ -254,7 +254,8 @@ async function loadHistory() {{
   el.innerHTML = data.map(l => `
     <div style="margin:10px 0; padding:10px; background:#222; border-radius:8px;">
       <strong>${{l.date || l.created_at}}</strong><br>
-      Result: ${{l.result || '-'}}<br>
+      Time: ${{l.total_time || '-'}}<br>
+      Weights:<br><pre style="margin:4px 0; white-space:pre-wrap;">${{l.exercise_weights || '-'}}</pre>
       Notes: ${{l.notes || '-'}}<br>
       <small>Adapted from: ${{l.original_wod?.slice(0,80)}}...</small>
     </div>
@@ -268,11 +269,11 @@ loadHistory();
     return HTMLResponse(html)
 
 @app.post("/log")
-async def log_result(original: str = Form(...), adapted: str = Form(...), result: str = Form(""), notes: str = Form("")):
+async def log_result(original: str = Form(...), adapted: str = Form(...), total_time: str = Form(""), exercise_weights: str = Form(""), notes: str = Form("")):
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO logs (date, original_wod, adapted_wod, result, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (datetime.now().strftime("%Y-%m-%d"), original, adapted, result, notes, datetime.now().isoformat())
+            "INSERT INTO logs (date, original_wod, adapted_wod, total_time, exercise_weights, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (datetime.now().strftime("%Y-%m-%d"), original, adapted, total_time, exercise_weights, notes, datetime.now().isoformat())
         )
         conn.commit()
     return HTMLResponse('<script>window.location="/";</script>')
