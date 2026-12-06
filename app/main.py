@@ -159,17 +159,20 @@ async def home():
     adapted = adapt_wod(wod["raw"])
     context = wod.get("context", "")
     lines = [l for l in adapted.splitlines() if l.strip() and not l.startswith("===") and not l.startswith("(") and not l.startswith("Principle")]
-    swap_html = ""
+    exercise_html = ""
     for i, line in enumerate(lines):
         suggestions = get_suggestions(line)
-        options = "<option value=\"\">-- keep or choose easier --</option>"
+        options = "<option value=\"\">-- keep / swap --</option>"
         for s in suggestions:
             options += f"<option value=\"{s}\">{s}</option>"
-        swap_html += f"""
-        <div style="margin:8px 0; display:flex; gap:8px; align-items:center;">
-          <span style="flex:1;">{line}</span>
-          <select id="swap-{i}" style="width:220px;">{options}</select>
-          <input type="text" id="custom-{i}" placeholder="or type custom" style="width:140px;">
+        exercise_html += f"""
+        <div style="margin:10px 0; padding:12px; background:#222; border-radius:8px;">
+          <div style="font-weight:500; margin-bottom:6px;">{line}</div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="swap-{i}" style="flex:1; min-width:160px;">{options}</select>
+            <input type="text" id="custom-{i}" placeholder="custom swap" style="flex:1; min-width:120px;">
+            <input type="text" id="weight-{i}" placeholder="weight used" style="width:140px;">
+          </div>
         </div>
         """
     html = f"""
@@ -184,8 +187,7 @@ body {{ background: #0f0f0f; color: #e0e0e0; font-family: system-ui, sans-serif;
 .container {{ max-width: 900px; margin: 0 auto; }}
 h1 {{ color: #ff6b35; }}
 .card {{ background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 15px 0; border: 1px solid #333; }}
-pre {{ white-space: pre-wrap; background: #111; padding: 15px; border-radius: 8px; overflow-x: auto; }}
-.context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; }}
+.context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; }}
 button, input, textarea, select {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
 button {{ background: #ff6b35; border: none; cursor: pointer; font-weight: bold; }}
 button:hover {{ background: #e55a2b; }}
@@ -199,24 +201,20 @@ a {{ color: #ff6b35; }}
   <div class="card">
     <h2>{wod['title']}</h2>
     {f'<p><a href="{wod["url"]}" target="_blank">View on CrossFit.com</a></p>' if wod.get('url') else ''}
-    <h3>Original</h3>
-    <pre>{wod['raw']}</pre>
     <h3>Context / Stimulus & Strategy</h3>
-    <div class="context"><pre>{context}</pre></div>
-    <h3>Adapted — choose easier option or type custom</h3>
-    <div id="adapted-lines">{swap_html}</div>
-    <button onclick="applySwaps()" style="margin-top:10px;">Apply Swaps</button>
-    <pre id="final-adapted" style="margin-top:15px;">{adapted}</pre>
+    <div class="context">{context}</div>
+    <h3 style="margin-top:20px;">Today's Workout</h3>
+    <div id="exercises">{exercise_html}</div>
+    <button onclick="applyAndPrepare()" style="margin-top:12px;">Update & Prepare Log</button>
   </div>
   <div class="card">
     <h3>Log Result</h3>
     <form method="post" action="/log">
       <input type="hidden" name="original" value="{wod['raw'].replace('"', '"')}">
       <input type="hidden" name="adapted" id="adapted-input" value="{adapted.replace('"', '"')}">
+      <input type="hidden" name="exercise_weights" id="weights-input" value="">
       <label>Total time:</label><br>
       <input type="text" name="total_time" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34"><br>
-      <label>Weights used (exercise: weight, one per line):</label><br>
-      <textarea name="exercise_weights" rows="5" style="width:100%; margin:8px 0;" placeholder="hang squat clean: 60kg\npull-ups: bodyweight\ndips: bodyweight"></textarea><br>
       <label>Notes:</label><br>
       <textarea name="notes" rows="2" style="width:100%; margin:8px 0;"></textarea><br>
       <button type="submit">Save Log</button>
@@ -228,23 +226,27 @@ a {{ color: #ff6b35; }}
   </div>
 </div>
 <script>
-function applySwaps() {{
-  const lines = document.querySelectorAll('#adapted-lines > div');
+function applyAndPrepare() {{
+  const lines = document.querySelectorAll('#exercises > div');
   let final = [];
+  let weights = [];
   lines.forEach((div, i) => {{
-    const original = div.querySelector('span').textContent;
+    const original = div.querySelector('div').textContent;
     const sel = document.getElementById('swap-' + i);
     const custom = document.getElementById('custom-' + i).value.trim();
+    const weight = document.getElementById('weight-' + i).value.trim();
     const chosen = custom || (sel && sel.value);
-    if (chosen) {{
-      final.push(original + '  |  Swapped to: ' + chosen);
-    }} else {{
-      final.push(original);
+    let display = original;
+    if (chosen) display += '  |  ' + chosen;
+    if (weight) {{
+      display += '  |  ' + weight;
+      weights.push(original.split('|')[0].trim() + ': ' + weight);
     }}
+    final.push(display);
   }});
-  const text = final.join('\\n');
-  document.getElementById('final-adapted').textContent = text;
-  document.getElementById('adapted-input').value = text;
+  document.getElementById('adapted-input').value = final.join('\\n');
+  document.getElementById('weights-input').value = weights.join('\\n');
+  alert('Ready to log. Enter time and save.');
 }}
 async function loadHistory() {{
   const res = await fetch('/history');
@@ -256,8 +258,7 @@ async function loadHistory() {{
       <strong>${{l.date || l.created_at}}</strong><br>
       Time: ${{l.total_time || '-'}}<br>
       Weights:<br><pre style="margin:4px 0; white-space:pre-wrap;">${{l.exercise_weights || '-'}}</pre>
-      Notes: ${{l.notes || '-'}}<br>
-      <small>Adapted from: ${{l.original_wod?.slice(0,80)}}...</small>
+      Notes: ${{l.notes || '-'}}
     </div>
   `).join('');
 }}
