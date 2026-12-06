@@ -47,24 +47,31 @@ init_db()
 
 def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
     try:
-        if date:
-            url = f"https://www.crossfit.com/workout/{date[:4]}/{date[5:7]}/"
-        else:
-            url = "https://www.crossfit.com/"
+        # Prefer the monthly archive which contains full context
+        now = datetime.now()
+        year = date[:4] if date else str(now.year)
+        month = date[5:7] if date else f"{now.month:02d}"
+        url = f"https://www.crossfit.com/workout/{year}/{month}/"
         r = httpx.get(url, timeout=15, follow_redirects=True)
         r.raise_for_status()
         text = r.text
 
+        # Grab the first (most recent) WOD block
         title_match = re.search(r"###\s*\[(.*?)\]", text)
         title = title_match.group(1) if title_match else "WOD"
 
-        wod_match = re.search(r"###\s*\[.*?\]\(/\d+\)\s*\n\s*\n(.*?)(?=\*\*Stimulus|\*\*Find a gym|Loading\.\.\.|$)", text, re.DOTALL)
-        raw = wod_match.group(1).strip() if wod_match else "Could not parse WOD"
+        # Extract the full first WOD including stimulus
+        block_match = re.search(r"###\s*\[.*?\]\(/\d+\)\s*\n\s*\n(.*?)(?=###\s*\[|Loading\.\.\.|$)", text, re.DOTALL)
+        full_block = block_match.group(1).strip() if block_match else "Could not parse"
+
+        # Split raw WOD from context
+        raw_match = re.search(r"^(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", full_block, re.DOTALL)
+        raw = raw_match.group(1).strip() if raw_match else full_block
 
         context_parts = []
-        for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option"]:
+        for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
             pattern = rf"\*\*{heading}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
-            match = re.search(pattern, text, re.IGNORECASE)
+            match = re.search(pattern, full_block, re.IGNORECASE)
             if match:
                 cleaned = re.sub(r"<[^>]+>", "", match.group(0))
                 cleaned = re.sub(r"\s+", " ", cleaned).strip()
@@ -188,7 +195,7 @@ body {{ background: #0f0f0f; color: #e0e0e0; font-family: system-ui, sans-serif;
 .container {{ max-width: 900px; margin: 0 auto; }}
 h1 {{ color: #ff6b35; }}
 .card {{ background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 15px 0; border: 1px solid #333; }}
-.context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; }}
+.context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }}
 button, input, textarea, select {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
 button {{ background: #ff6b35; border: none; cursor: pointer; font-weight: bold; }}
 button:hover {{ background: #e55a2b; }}
@@ -203,7 +210,7 @@ a {{ color: #ff6b35; }}
     <h2>{wod['title']}</h2>
     {f'<p><a href="{wod["url"]}" target="_blank">View on CrossFit.com</a></p>' if wod.get('url') else ''}
     <h3>Context / Stimulus & Strategy</h3>
-    <div class="context">{context}</div>
+    <div class="context">{context or "(Loading context...)"}</div>
     <h3 style="margin-top:20px;">Today's Workout</h3>
     <div id="exercises">{exercise_html}</div>
     <button type="button" onclick="applyAndPrepare()" style="margin-top:12px;">Update Swaps & Weights</button>
