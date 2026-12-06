@@ -15,7 +15,7 @@
     "floor",
     "stationary_bike"
   ],
-  "limitations": ["no_barbell_overhead_squat"],
+  "limitations": ["no_barbell_overhead_squat", "no_muscle_up"],
   "movements": {
     "overhead_squat": {
       "pattern": "squat + overhead stability",
@@ -59,16 +59,21 @@
     "bar_muscle_up": {
       "pattern": "pull + dip",
       "requires_equipment": ["pull_up_bar"],
+      "always_substitute": true,
+      "reason": "Stated limitation: cannot do muscle-ups",
       "substitutes": [
-        {"name": "Bar muscle-up", "equipment": ["pull_up_bar"], "notes": "Keep if able; otherwise pull-ups + dips."},
-        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "~3+3 per muscle-up if needed."}
+        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "Common ratio ~3 pull-ups + 3 dips per muscle-up."},
+        {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
       ]
     },
     "muscle_up": {
       "pattern": "pull + dip",
       "requires_equipment": ["pull_up_bar"],
+      "always_substitute": true,
+      "reason": "Stated limitation: cannot do muscle-ups",
       "substitutes": [
-        {"name": "Bar muscle-up or pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"]}
+        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "~3+3 per muscle-up."},
+        {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
       ]
     },
     "rope_climb": {
