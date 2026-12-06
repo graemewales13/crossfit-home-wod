@@ -1,0 +1,187 @@
+import json
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+import httpx
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+app = FastAPI(title="CrossFit Home WOD")
+
+DATA_DIR = Path("/app/data") if Path("/app/data").exists() else Path("./data")
+DATA_DIR.mkdir(exist_ok=True)
+DB_PATH = DATA_DIR / "workouts.db"
+
+SUBS_PATH = Path(__file__).parent / "substitutions.json"
+with open(SUBS_PATH) as f:
+    SUBS = json.load(f)
+
+WOD_API = "https://wod-crossfit.fly.dev/api/v1/wod"
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT,
+                original_wod TEXT,
+                adapted_wod TEXT,
+                result TEXT,
+                notes TEXT,
+                created_at TEXT
+            )
+        """)
+        conn.commit()
+
+init_db()
+
+def fetch_wod(date: Optional[str] = None) -> dict:
+    try:
+        params = {}
+        if date:
+            params["date"] = date
+        r = httpx.get(WOD_API, params=params, timeout=10)
+        r.raise_for_status()
+        data = r.json()
+        if data.get("ok") and data.get("data"):
+            wod = data["data"][0]
+            return {
+                "title": wod.get("title", "WOD"),
+                "raw": wod.get("wodRaw", ""),
+                "html": wod.get("wodHtml", ""),
+                "date": wod.get("publishedOn", datetime.now().isoformat())
+            }
+    except Exception as e:
+        return {"title": "Error", "raw": f"Could not fetch WOD: {e}", "html": "", "date": ""}
+    return {"title": "No WOD", "raw": "No data", "html": "", "date": ""}
+
+def adapt_wod(raw: str) -> str:
+    """Simple keyword-based adaptation using the substitution map."""
+    lines = raw.lower().splitlines()
+    adapted = []
+    adapted.append("=== ADAPTED FOR YOUR SETUP ===")
+    adapted.append("(Equipment + no barbell overhead squat limitation)")
+    adapted.append("")
+    for line in raw.splitlines():
+        low = line.lower()
+        matched = False
+        for key, info in SUBS["movements"].items():
+            if key.replace("_", " ") in low or key in low:
+                # Pick first viable substitute
+                for sub in info["substitutes"]:
+                    # Check limitation
+                    if "overhead_squat" in key and "no_barbell_overhead_squat" in SUBS.get("limitations", []):
+                        if "barbell" in str(sub.get("equipment", [])) and "overhead" in sub["name"].lower():
+                            continue
+                    adapted.append(f"  → {line.strip()}  |  Use: {sub['name']}")
+                    if "notes" in sub:
+                        adapted.append(f"     ({sub['notes']})")
+                    matched = True
+                    break
+                if matched:
+                    break
+        if not matched:
+            adapted.append(line)
+    adapted.append("")
+    adapted.append("Principle: Preserve stimulus (pattern + relative intensity). Sources: CrossFit FAQ, Morning Chalk Up, Misfit scaling.")
+    return "\n".join(adapted)
+
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    wod = fetch_wod()
+    adapted = adapt_wod(wod["raw"])
+    html = f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home WOD</title>
+<style>
+body {{ background: #0f0f0f; color: #e0e0e0; font-family: system-ui, sans-serif; margin: 0; padding: 20px; }}
+.container {{ max-width: 800px; margin: 0 auto; }}
+h1 {{ color: #ff6b35; }}
+.card {{ background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 15px 0; border: 1px solid #333; }}
+pre {{ white-space: pre-wrap; background: #111; padding: 15px; border-radius: 8px; overflow-x: auto; }}
+button, input, textarea {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
+button {{ background: #ff6b35; border: none; cursor: pointer; font-weight: bold; }}
+button:hover {{ background: #e55a2b; }}
+.history {{ margin-top: 30px; }}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>💪 Home WOD Adapter</h1>
+  <div class="card">
+    <h2>{wod['title']}</h2>
+    <h3>Original</h3>
+    <pre>{wod['raw']}</pre>
+    <h3>Adapted</h3>
+    <pre>{adapted}</pre>
+  </div>
+  <div class="card">
+    <h3>Log Result</h3>
+    <form method="post" action="/log">
+      <input type="hidden" name="original" value="{wod['raw'].replace('"', '"')}">
+      <input type="hidden" name="adapted" value="{adapted.replace('"', '"')}">
+      <label>Result (time / rounds / load):</label><br>
+      <input type="text" name="result" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34 or 5 rounds + 12"><br>
+      <label>Notes:</label><br>
+      <textarea name="notes" rows="3" style="width:100%; margin:8px 0;"></textarea><br>
+      <button type="submit">Save Log</button>
+    </form>
+  </div>
+  <div class="card history">
+    <h3>Progress / History</h3>
+    <div id="history"></div>
+  </div>
+</div>
+<script>
+async function loadHistory() {{
+  const res = await fetch('/history');
+  const data = await res.json();
+  const el = document.getElementById('history');
+  if (!data.length) {{ el.innerHTML = '<p>No logs yet.</p>'; return; }}
+  el.innerHTML = data.map(l => `
+    <div style="margin:10px 0; padding:10px; background:#222; border-radius:8px;">
+      <strong>${{l.date || l.created_at}}</strong><br>
+      Result: ${{l.result || '-'}}<br>
+      Notes: ${{l.notes || '-'}}<br>
+      <small>Adapted from: ${{l.original_wod?.slice(0,80)}}...</small>
+    </div>
+  `).join('');
+}}
+loadHistory();
+</script>
+</body>
+</html>
+"""
+    return HTMLResponse(html)
+
+@app.post("/log")
+async def log_result(original: str = Form(...), adapted: str = Form(...), result: str = Form(""), notes: str = Form("")):
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO logs (date, original_wod, adapted_wod, result, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (datetime.now().strftime("%Y-%m-%d"), original, adapted, result, notes, datetime.now().isoformat())
+        )
+        conn.commit()
+    return HTMLResponse('<script>window.location="/";</script>')
+
+@app.get("/history")
+async def history():
+    with get_db() as conn:
+        rows = conn.execute("SELECT * FROM logs ORDER BY created_at DESC LIMIT 50").fetchall()
+        return JSONResponse([dict(r) for r in rows])
+
+@app.get("/api/wod")
+async def api_wod():
+    return fetch_wod()
