@@ -1,0 +1,177 @@
+{
+  "principles": "Substitutions preserve the intended stimulus (movement pattern, primary muscles, relative intensity). Sources: CrossFit.com FAQ/Substitutions, Morning Chalk Up movement guides, Misfit Athletics scaling toolkit, common affiliate practices. Not invented.",
+  "equipment": [
+    "barbell",
+    "squat_rack",
+    "pull_up_bar",
+    "cable_row",
+    "lat_pulldown",
+    "trx",
+    "dumbbells",
+    "slam_ball_8kg",
+    "ab_wheel",
+    "bench",
+    "dip_attachments",
+    "floor"
+  ],
+  "limitations": ["no_barbell_overhead_squat"],
+  "movements": {
+    "overhead_squat": {
+      "pattern": "squat + overhead stability",
+      "substitutes": [
+        {"name": "Dumbbell overhead squat (single or dual)", "equipment": ["dumbbells"], "notes": "Preserves overhead stability. Use lighter load."},
+        {"name": "Front squat", "equipment": ["barbell", "squat_rack"], "notes": "Removes overhead demand while keeping squat stimulus."},
+        {"name": "Goblet squat", "equipment": ["dumbbells"], "notes": "Upright torso squat."},
+        {"name": "Air squat", "equipment": ["floor"], "notes": "Bodyweight fallback."}
+      ]
+    },
+    "front_squat": {
+      "pattern": "squat",
+      "substitutes": [
+        {"name": "Goblet squat", "equipment": ["dumbbells"]},
+        {"name": "Dumbbell front squat", "equipment": ["dumbbells"]},
+        {"name": "Back squat", "equipment": ["barbell", "squat_rack"]}
+      ]
+    },
+    "back_squat": {
+      "pattern": "squat",
+      "substitutes": [
+        {"name": "Goblet squat", "equipment": ["dumbbells"]},
+        {"name": "Dumbbell squat", "equipment": ["dumbbells"]}
+      ]
+    },
+    "deadlift": {
+      "pattern": "hinge",
+      "substitutes": [
+        {"name": "Dumbbell deadlift", "equipment": ["dumbbells"]},
+        {"name": "Romanian deadlift (DB or barbell)", "equipment": ["dumbbells", "barbell"]},
+        {"name": "Cable row (hinge emphasis)", "equipment": ["cable_row"]}
+      ]
+    },
+    "pull_up": {
+      "pattern": "vertical pull",
+      "substitutes": [
+        {"name": "Lat pulldown", "equipment": ["lat_pulldown"]},
+        {"name": "TRX row", "equipment": ["trx"]},
+        {"name": "Inverted row (under bar)", "equipment": ["pull_up_bar", "squat_rack"]},
+        {"name": "Dumbbell row", "equipment": ["dumbbells", "bench"]}
+      ]
+    },
+    "chest_to_bar_pull_up": {
+      "pattern": "vertical pull",
+      "substitutes": [
+        {"name": "Lat pulldown (full range)", "equipment": ["lat_pulldown"]},
+        {"name": "Strict pull-up", "equipment": ["pull_up_bar"]},
+        {"name": "TRX row", "equipment": ["trx"]}
+      ]
+    },
+    "muscle_up": {
+      "pattern": "pull + dip",
+      "substitutes": [
+        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "Common ratio ~3 pull-ups + 3 dips per muscle-up."},
+        {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
+      ]
+    },
+    "handstand_push_up": {
+      "pattern": "vertical press",
+      "substitutes": [
+        {"name": "Pike push-up (feet elevated on bench)", "equipment": ["bench"]},
+        {"name": "Dumbbell shoulder press", "equipment": ["dumbbells"]},
+        {"name": "Push-up", "equipment": ["floor"]}
+      ]
+    },
+    "thruster": {
+      "pattern": "squat + press",
+      "substitutes": [
+        {"name": "Dumbbell thruster", "equipment": ["dumbbells"]},
+        {"name": "Goblet thruster", "equipment": ["dumbbells"]},
+        {"name": "Front squat + push press", "equipment": ["barbell"]}
+      ]
+    },
+    "wall_ball": {
+      "pattern": "squat + throw/press",
+      "substitutes": [
+        {"name": "Dumbbell thruster", "equipment": ["dumbbells"], "notes": "Use ~2x ball weight, explosive."},
+        {"name": "Slam ball thruster or squat to press", "equipment": ["slam_ball_8kg"]},
+        {"name": "Goblet squat", "equipment": ["dumbbells"]}
+      ]
+    },
+    "box_jump": {
+      "pattern": "explosive lower body",
+      "substitutes": [
+        {"name": "Step-up (on bench)", "equipment": ["bench"]},
+        {"name": "Broad jump", "equipment": ["floor"]},
+        {"name": "Jump squat", "equipment": ["floor"]}
+      ]
+    },
+    "row": {
+      "pattern": "cardio / horizontal pull",
+      "substitutes": [
+        {"name": "Cable row (timed or rep equivalent)", "equipment": ["cable_row"]},
+        {"name": "TRX row", "equipment": ["trx"]},
+        {"name": "Dumbbell row", "equipment": ["dumbbells"]},
+        {"name": "Running in place or burpees (time matched)", "equipment": ["floor"]}
+      ]
+    },
+    "run": {
+      "pattern": "cardio",
+      "substitutes": [
+        {"name": "Burpees (time matched)", "equipment": ["floor"]},
+        {"name": "Jumping jacks or high knees", "equipment": ["floor"]},
+        {"name": "Cable row intervals", "equipment": ["cable_row"]}
+      ]
+    },
+    "double_under": {
+      "pattern": "cardio / coordination",
+      "substitutes": [
+        {"name": "Single unders (more volume)", "notes": "If no rope, use tuck jumps or burpees."},
+        {"name": "Tuck jumps", "equipment": ["floor"]},
+        {"name": "Burpees", "equipment": ["floor"]}
+      ]
+    },
+    "toes_to_bar": {
+      "pattern": "core / hanging",
+      "substitutes": [
+        {"name": "Hanging knee raises", "equipment": ["pull_up_bar"]},
+        {"name": "Ab wheel rollout", "equipment": ["ab_wheel"]},
+        {"name": "V-ups or sit-ups", "equipment": ["floor"]}
+      ]
+    },
+    "sit_up": {
+      "pattern": "core",
+      "substitutes": [
+        {"name": "Ab wheel", "equipment": ["ab_wheel"]},
+        {"name": "Hanging knee raises", "equipment": ["pull_up_bar"]},
+        {"name": "Floor sit-ups or crunches", "equipment": ["floor"]}
+      ]
+    },
+    "push_up": {
+      "pattern": "horizontal push",
+      "substitutes": [
+        {"name": "Bench dip or regular dip", "equipment": ["bench", "dip_attachments"]},
+        {"name": "Dumbbell floor press", "equipment": ["dumbbells"]}
+      ]
+    },
+    "dip": {
+      "pattern": "vertical/horizontal push",
+      "substitutes": [
+        {"name": "Bench dips", "equipment": ["bench"]},
+        {"name": "Push-ups", "equipment": ["floor"]}
+      ]
+    },
+    "snatch": {
+      "pattern": "full body explosive",
+      "substitutes": [
+        {"name": "Dumbbell snatch", "equipment": ["dumbbells"]},
+        {"name": "Hang power clean + push press", "equipment": ["barbell", "dumbbells"]}
+      ]
+    },
+    "clean": {
+      "pattern": "full body explosive",
+      "substitutes": [
+        {"name": "Dumbbell clean", "equipment": ["dumbbells"]},
+        {"name": "Hang clean or power clean with lighter load", "equipment": ["barbell"]}
+      ]
+    }
+  }
+}
