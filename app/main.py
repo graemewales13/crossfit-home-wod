@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+import re
 
 import httpx
 from fastapi import FastAPI, Form, Request
@@ -43,6 +44,25 @@ def init_db():
 
 init_db()
 
+def fetch_full_context(url: str) -> str:
+    """Scrape the CrossFit page for stimulus, strategy, and scaling options."""
+    try:
+        r = httpx.get(url, timeout=15, follow_redirects=True)
+        r.raise_for_status()
+        text = r.text
+        # Rough extraction of useful sections
+        sections = []
+        for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
+            pattern = rf"{heading}[\s\S]*?(?=\*\*|###|<h|Find a gym|Loading|$)"
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                cleaned = re.sub(r"<[^>]+>", "", match.group(0))
+                cleaned = re.sub(r"\s+", " ", cleaned).strip()
+                sections.append(cleaned)
+        return "\n\n".join(sections) if sections else "(No additional context found)"
+    except Exception:
+        return "(Could not fetch full page context)"
+
 def fetch_wod(date: Optional[str] = None) -> dict:
     try:
         params = {}
@@ -53,52 +73,57 @@ def fetch_wod(date: Optional[str] = None) -> dict:
         data = r.json()
         if data.get("ok") and data.get("data"):
             wod = data["data"][0]
+            url = wod.get("url") or wod.get("current") or ""
+            context = fetch_full_context(url) if url else ""
             return {
                 "title": wod.get("title", "WOD"),
                 "raw": wod.get("wodRaw", ""),
                 "html": wod.get("wodHtml", ""),
-                "date": wod.get("publishedOn", datetime.now().isoformat())
+                "context": context,
+                "date": wod.get("publishedOn", datetime.now().isoformat()),
+                "url": url
             }
     except Exception as e:
-        return {"title": "Error", "raw": f"Could not fetch WOD: {e}", "html": "", "date": ""}
-    return {"title": "No WOD", "raw": "No data", "html": "", "date": ""}
+        return {"title": "Error", "raw": f"Could not fetch WOD: {e}", "html": "", "context": "", "date": "", "url": ""}
+    return {"title": "No WOD", "raw": "No data", "html": "", "context": "", "date": "", "url": ""}
 
 def adapt_wod(raw: str) -> str:
     """Simple keyword-based adaptation using the substitution map."""
-    lines = raw.lower().splitlines()
     adapted = []
     adapted.append("=== ADAPTED FOR YOUR SETUP ===")
-    adapted.append("(Equipment including stationary bike + no barbell overhead squat)")
-    adapted.append("Stationary bike preferred for all cardio (air bike, ski erg, rower, run).")
+    adapted.append("(Only missing equipment or stated limitations. Stationary bike for all cardio.)")
     adapted.append("")
     for line in raw.splitlines():
         low = line.lower()
         matched = False
         for key, info in SUBS["movements"].items():
             if key.replace("_", " ") in low or key in low or key.replace("_", "") in low:
-                # Pick first viable substitute
                 for sub in info["substitutes"]:
-                    # Check limitation
-                    if "overhead_squat" in key and "no_barbell_overhead_squat" in SUBS.get("limitations", []):
-                        if "barbell" in str(sub.get("equipment", [])) and "overhead" in sub["name"].lower():
-                            continue
-                    adapted.append(f"  → {line.strip()}  |  Use: {sub['name']}")
-                    if "notes" in sub:
-                        adapted.append(f"     ({sub['notes']})")
-                    matched = True
-                    break
+                    if info.get("always_substitute"):
+                        adapted.append(f"  → {line.strip()}  |  Use: {sub['name']}")
+                        if "notes" in sub:
+                            adapted.append(f"     ({sub['notes']})")
+                        matched = True
+                        break
+                    else:
+                        # Keep if equipment available and no forced substitute
+                        if not info.get("always_substitute"):
+                            adapted.append(line)
+                            matched = True
+                            break
                 if matched:
                     break
         if not matched:
             adapted.append(line)
     adapted.append("")
-    adapted.append("Principle: Preserve stimulus (pattern + relative intensity). Sources: CrossFit FAQ, Morning Chalk Up, Misfit scaling.")
+    adapted.append("Principle: Only adapt for missing equipment or stated limitations. Preserve stimulus.")
     return "\n".join(adapted)
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
     wod = fetch_wod()
     adapted = adapt_wod(wod["raw"])
+    context = wod.get("context", "")
     html = f"""
 <!DOCTYPE html>
 <html lang="en">
@@ -108,14 +133,16 @@ async def home():
 <title>Home WOD</title>
 <style>
 body {{ background: #0f0f0f; color: #e0e0e0; font-family: system-ui, sans-serif; margin: 0; padding: 20px; }}
-.container {{ max-width: 800px; margin: 0 auto; }}
+.container {{ max-width: 900px; margin: 0 auto; }}
 h1 {{ color: #ff6b35; }}
 .card {{ background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 15px 0; border: 1px solid #333; }}
 pre {{ white-space: pre-wrap; background: #111; padding: 15px; border-radius: 8px; overflow-x: auto; }}
+.context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; }}
 button, input, textarea {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
 button {{ background: #ff6b35; border: none; cursor: pointer; font-weight: bold; }}
 button:hover {{ background: #e55a2b; }}
 .history {{ margin-top: 30px; }}
+a {{ color: #ff6b35; }}
 </style>
 </head>
 <body>
@@ -123,8 +150,11 @@ button:hover {{ background: #e55a2b; }}
   <h1>💪 Home WOD Adapter</h1>
   <div class="card">
     <h2>{wod['title']}</h2>
+    {f'<p><a href="{wod["url"]}" target="_blank">View on CrossFit.com</a></p>' if wod.get('url') else ''}
     <h3>Original</h3>
     <pre>{wod['raw']}</pre>
+    <h3>Context / Stimulus & Strategy</h3>
+    <div class="context"><pre>{context}</pre></div>
     <h3>Adapted</h3>
     <pre>{adapted}</pre>
   </div>
