@@ -62,7 +62,7 @@
       "always_substitute": true,
       "reason": "Stated limitation: cannot do muscle-ups",
       "substitutes": [
-        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "Common ratio ~3 pull-ups + 3 dips per muscle-up."},
+        {"name": "Pull-up + dip", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "1:1 replacement. Do one pull-up and one dip for each muscle-up."},
         {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
       ]
     },
@@ -72,7 +72,7 @@
       "always_substitute": true,
       "reason": "Stated limitation: cannot do muscle-ups",
       "substitutes": [
-        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "~3+3 per muscle-up."},
+        {"name": "Pull-up + dip", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "1:1 replacement."},
         {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
       ]
     },
