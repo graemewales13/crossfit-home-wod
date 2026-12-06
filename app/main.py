@@ -68,13 +68,14 @@ def adapt_wod(raw: str) -> str:
     lines = raw.lower().splitlines()
     adapted = []
     adapted.append("=== ADAPTED FOR YOUR SETUP ===")
-    adapted.append("(Equipment + no barbell overhead squat limitation)")
+    adapted.append("(Equipment including stationary bike + no barbell overhead squat)")
+    adapted.append("Stationary bike preferred for all cardio (air bike, ski erg, rower, run).")
     adapted.append("")
     for line in raw.splitlines():
         low = line.lower()
         matched = False
         for key, info in SUBS["movements"].items():
-            if key.replace("_", " ") in low or key in low:
+            if key.replace("_", " ") in low or key in low or key.replace("_", "") in low:
                 # Pick first viable substitute
                 for sub in info["substitutes"]:
                     # Check limitation
