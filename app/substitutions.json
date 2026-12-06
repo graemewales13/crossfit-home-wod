@@ -1,5 +1,5 @@
 {
-  "principles": "Substitutions preserve the intended stimulus (movement pattern, primary muscles, relative intensity). Sources: CrossFit.com FAQ/Substitutions, Morning Chalk Up movement guides, Misfit Athletics scaling toolkit, common affiliate practices. Not invented. Stationary bike is preferred for all monostructural cardio (air bike, ski erg, rower, run).",
+  "principles": "Only substitute when the required equipment is unavailable or a specific limitation has been stated. Preserve stimulus (movement pattern, primary muscles, relative intensity). Sources: CrossFit.com FAQ/Substitutions, Morning Chalk Up, Misfit Athletics. Stationary bike is the preferred substitute for all monostructural cardio (air bike, ski erg, rower, run). Do not substitute movements the athlete can perform.",
   "equipment": [
     "barbell",
     "squat_rack",
@@ -19,179 +19,199 @@
   "movements": {
     "overhead_squat": {
       "pattern": "squat + overhead stability",
+      "requires_equipment": ["barbell"],
+      "always_substitute": true,
+      "reason": "Stated limitation: no barbell overhead squat",
       "substitutes": [
         {"name": "Dumbbell overhead squat (single or dual)", "equipment": ["dumbbells"], "notes": "Preserves overhead stability. Use lighter load."},
         {"name": "Front squat", "equipment": ["barbell", "squat_rack"], "notes": "Removes overhead demand while keeping squat stimulus."},
-        {"name": "Goblet squat", "equipment": ["dumbbells"], "notes": "Upright torso squat."},
-        {"name": "Air squat", "equipment": ["floor"], "notes": "Bodyweight fallback."}
+        {"name": "Goblet squat", "equipment": ["dumbbells"]}
       ]
     },
-    "front_squat": {
-      "pattern": "squat",
+    "hang_squat_clean": {
+      "pattern": "full body explosive + squat",
+      "requires_equipment": ["barbell"],
       "substitutes": [
-        {"name": "Goblet squat", "equipment": ["dumbbells"]},
-        {"name": "Dumbbell front squat", "equipment": ["dumbbells"]},
-        {"name": "Back squat", "equipment": ["barbell", "squat_rack"]}
+        {"name": "Hang squat clean (barbell)", "equipment": ["barbell"], "notes": "Keep as written — athlete can perform."}
       ]
     },
-    "back_squat": {
-      "pattern": "squat",
+    "squat_clean": {
+      "pattern": "full body explosive + squat",
+      "requires_equipment": ["barbell"],
       "substitutes": [
-        {"name": "Goblet squat", "equipment": ["dumbbells"]},
-        {"name": "Dumbbell squat", "equipment": ["dumbbells"]}
-      ]
-    },
-    "deadlift": {
-      "pattern": "hinge",
-      "substitutes": [
-        {"name": "Dumbbell deadlift", "equipment": ["dumbbells"]},
-        {"name": "Romanian deadlift (DB or barbell)", "equipment": ["dumbbells", "barbell"]},
-        {"name": "Cable row (hinge emphasis)", "equipment": ["cable_row"]}
+        {"name": "Squat clean (barbell)", "equipment": ["barbell"], "notes": "Keep as written."}
       ]
     },
     "pull_up": {
       "pattern": "vertical pull",
+      "requires_equipment": ["pull_up_bar"],
       "substitutes": [
-        {"name": "Lat pulldown", "equipment": ["lat_pulldown"]},
-        {"name": "TRX row", "equipment": ["trx"]},
-        {"name": "Inverted row (under bar)", "equipment": ["pull_up_bar", "squat_rack"]},
-        {"name": "Dumbbell row", "equipment": ["dumbbells", "bench"]}
+        {"name": "Pull-up", "equipment": ["pull_up_bar"], "notes": "Keep as written — athlete can perform."}
       ]
     },
     "chest_to_bar_pull_up": {
       "pattern": "vertical pull",
+      "requires_equipment": ["pull_up_bar"],
       "substitutes": [
-        {"name": "Lat pulldown (full range)", "equipment": ["lat_pulldown"]},
-        {"name": "Strict pull-up", "equipment": ["pull_up_bar"]},
-        {"name": "TRX row", "equipment": ["trx"]}
+        {"name": "Chest-to-bar pull-up", "equipment": ["pull_up_bar"], "notes": "Keep as written."}
+      ]
+    },
+    "bar_muscle_up": {
+      "pattern": "pull + dip",
+      "requires_equipment": ["pull_up_bar"],
+      "substitutes": [
+        {"name": "Bar muscle-up", "equipment": ["pull_up_bar"], "notes": "Keep if able; otherwise pull-ups + dips."},
+        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "~3+3 per muscle-up if needed."}
       ]
     },
     "muscle_up": {
       "pattern": "pull + dip",
+      "requires_equipment": ["pull_up_bar"],
       "substitutes": [
-        {"name": "Pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"], "notes": "Common ratio ~3 pull-ups + 3 dips per muscle-up."},
-        {"name": "Lat pulldown + dip", "equipment": ["lat_pulldown", "dip_attachments"]}
+        {"name": "Bar muscle-up or pull-ups + dips", "equipment": ["pull_up_bar", "dip_attachments"]}
       ]
     },
-    "handstand_push_up": {
-      "pattern": "vertical press",
+    "rope_climb": {
+      "pattern": "vertical pull / climb",
+      "requires_equipment": [],
+      "always_substitute": true,
+      "reason": "No rope available",
       "substitutes": [
-        {"name": "Pike push-up (feet elevated on bench)", "equipment": ["bench"]},
-        {"name": "Dumbbell shoulder press", "equipment": ["dumbbells"]},
-        {"name": "Push-up", "equipment": ["floor"]}
-      ]
-    },
-    "thruster": {
-      "pattern": "squat + press",
-      "substitutes": [
-        {"name": "Dumbbell thruster", "equipment": ["dumbbells"]},
-        {"name": "Goblet thruster", "equipment": ["dumbbells"]},
-        {"name": "Front squat + push press", "equipment": ["barbell"]}
-      ]
-    },
-    "wall_ball": {
-      "pattern": "squat + throw/press",
-      "substitutes": [
-        {"name": "Dumbbell thruster", "equipment": ["dumbbells"], "notes": "Use ~2x ball weight, explosive."},
-        {"name": "Slam ball thruster or squat to press", "equipment": ["slam_ball_8kg"]},
-        {"name": "Goblet squat", "equipment": ["dumbbells"]}
-      ]
-    },
-    "box_jump": {
-      "pattern": "explosive lower body",
-      "substitutes": [
-        {"name": "Step-up (on bench)", "equipment": ["bench"]},
-        {"name": "Broad jump", "equipment": ["floor"]},
-        {"name": "Jump squat", "equipment": ["floor"]}
+        {"name": "Towel pull-ups or lat pulldowns", "equipment": ["pull_up_bar", "lat_pulldown"], "notes": "Common rope-climb substitute."},
+        {"name": "Hanging knee raises + lat pulldown", "equipment": ["pull_up_bar", "lat_pulldown"]}
       ]
     },
     "row": {
       "pattern": "cardio",
+      "requires_equipment": [],
+      "always_substitute": true,
+      "reason": "No rower",
       "substitutes": [
-        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred cardio substitute. Match time or approximate calories."},
-        {"name": "Cable row (timed or rep equivalent)", "equipment": ["cable_row"]},
-        {"name": "TRX row", "equipment": ["trx"]}
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred cardio substitute."}
       ]
     },
     "air_bike": {
       "pattern": "cardio",
+      "always_substitute": true,
+      "reason": "No air bike",
       "substitutes": [
-        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred. Match duration and relative intensity."},
-        {"name": "Burpees (time matched)", "equipment": ["floor"]}
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred."}
+      ]
+    },
+    "airbike": {
+      "pattern": "cardio",
+      "always_substitute": true,
+      "substitutes": [
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"]}
       ]
     },
     "ski_erg": {
       "pattern": "cardio",
+      "always_substitute": true,
       "substitutes": [
-        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred monostructural substitute."},
-        {"name": "Cable row intervals", "equipment": ["cable_row"]}
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"]}
       ]
     },
     "skierg": {
       "pattern": "cardio",
+      "always_substitute": true,
       "substitutes": [
-        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred monostructural substitute."}
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"]}
       ]
     },
     "run": {
       "pattern": "cardio",
+      "always_substitute": true,
+      "reason": "No outdoor run / treadmill preferred substitute is bike",
       "substitutes": [
-        {"name": "Stationary bike (time matched)", "equipment": ["stationary_bike"], "notes": "Preferred. Match the expected duration of the run."},
-        {"name": "Burpees (time matched)", "equipment": ["floor"]},
-        {"name": "Jumping jacks or high knees", "equipment": ["floor"]}
+        {"name": "Stationary bike (time matched)", "equipment": ["stationary_bike"], "notes": "Preferred monostructural substitute."}
       ]
     },
     "double_under": {
       "pattern": "cardio / coordination",
       "substitutes": [
-        {"name": "Single unders (more volume)", "notes": "If no rope, use tuck jumps or burpees."},
-        {"name": "Tuck jumps", "equipment": ["floor"]},
-        {"name": "Burpees", "equipment": ["floor"]},
+        {"name": "Double-unders", "notes": "Keep if athlete has a rope and can perform."},
+        {"name": "Single unders or tuck jumps", "equipment": ["floor"]},
         {"name": "Stationary bike sprint intervals", "equipment": ["stationary_bike"]}
       ]
     },
     "toes_to_bar": {
       "pattern": "core / hanging",
+      "requires_equipment": ["pull_up_bar"],
       "substitutes": [
+        {"name": "Toes-to-bar", "equipment": ["pull_up_bar"], "notes": "Keep if able."},
         {"name": "Hanging knee raises", "equipment": ["pull_up_bar"]},
-        {"name": "Ab wheel rollout", "equipment": ["ab_wheel"]},
-        {"name": "V-ups or sit-ups", "equipment": ["floor"]}
+        {"name": "Ab wheel rollout", "equipment": ["ab_wheel"]}
       ]
     },
-    "sit_up": {
+    "ghd_sit_up": {
       "pattern": "core",
+      "always_substitute": true,
+      "reason": "No GHD",
       "substitutes": [
-        {"name": "Ab wheel", "equipment": ["ab_wheel"]},
-        {"name": "Hanging knee raises", "equipment": ["pull_up_bar"]},
-        {"name": "Floor sit-ups or crunches", "equipment": ["floor"]}
+        {"name": "Ab wheel rollout", "equipment": ["ab_wheel"]},
+        {"name": "Hanging knee raises or V-ups", "equipment": ["pull_up_bar", "floor"]}
       ]
     },
-    "push_up": {
-      "pattern": "horizontal push",
+    "wall_ball": {
+      "pattern": "squat + throw/press",
+      "always_substitute": true,
+      "reason": "No wall-ball target / wall",
       "substitutes": [
-        {"name": "Bench dip or regular dip", "equipment": ["bench", "dip_attachments"]},
-        {"name": "Dumbbell floor press", "equipment": ["dumbbells"]}
+        {"name": "Dumbbell thruster", "equipment": ["dumbbells"], "notes": "Use ~2x ball weight."},
+        {"name": "Slam ball thruster", "equipment": ["slam_ball_8kg"]}
       ]
     },
-    "dip": {
-      "pattern": "vertical/horizontal push",
+    "handstand_push_up": {
+      "pattern": "vertical press",
       "substitutes": [
-        {"name": "Bench dips", "equipment": ["bench"]},
-        {"name": "Push-ups", "equipment": ["floor"]}
+        {"name": "Pike push-up (feet on bench)", "equipment": ["bench"]},
+        {"name": "Dumbbell shoulder press", "equipment": ["dumbbells"]}
+      ]
+    },
+    "box_jump": {
+      "pattern": "explosive lower body",
+      "substitutes": [
+        {"name": "Step-up on bench", "equipment": ["bench"]},
+        {"name": "Broad jump or jump squat", "equipment": ["floor"]}
+      ]
+    },
+    "back_squat": {
+      "pattern": "squat",
+      "requires_equipment": ["barbell", "squat_rack"],
+      "substitutes": [
+        {"name": "Back squat", "equipment": ["barbell", "squat_rack"], "notes": "Keep as written."}
+      ]
+    },
+    "front_squat": {
+      "pattern": "squat",
+      "requires_equipment": ["barbell"],
+      "substitutes": [
+        {"name": "Front squat", "equipment": ["barbell"], "notes": "Keep as written."}
+      ]
+    },
+    "thruster": {
+      "pattern": "squat + press",
+      "requires_equipment": ["barbell"],
+      "substitutes": [
+        {"name": "Thruster", "equipment": ["barbell"], "notes": "Keep as written."},
+        {"name": "Dumbbell thruster", "equipment": ["dumbbells"]}
+      ]
+    },
+    "power_snatch": {
+      "pattern": "full body explosive",
+      "requires_equipment": ["barbell"],
+      "substitutes": [
+        {"name": "Power snatch", "equipment": ["barbell"], "notes": "Keep as written."},
+        {"name": "Dumbbell snatch", "equipment": ["dumbbells"]}
       ]
     },
     "snatch": {
       "pattern": "full body explosive",
+      "requires_equipment": ["barbell"],
       "substitutes": [
-        {"name": "Dumbbell snatch", "equipment": ["dumbbells"]},
-        {"name": "Hang power clean + push press", "equipment": ["barbell", "dumbbells"]}
-      ]
-    },
-    "clean": {
-      "pattern": "full body explosive",
-      "substitutes": [
-        {"name": "Dumbbell clean", "equipment": ["dumbbells"]},
-        {"name": "Hang clean or power clean with lighter load", "equipment": ["barbell"]}
+        {"name": "Snatch", "equipment": ["barbell"], "notes": "Keep as written."},
+        {"name": "Dumbbell snatch", "equipment": ["dumbbells"]}
       ]
     }
   }
