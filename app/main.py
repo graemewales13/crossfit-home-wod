@@ -20,6 +20,9 @@ SUBS_PATH = Path(__file__).parent / "substitutions.json"
 with open(SUBS_PATH) as f:
     SUBS = json.load(f)
 
+# Default run pace assumption (minutes per 1600m / mile). Change this later if you want.
+DEFAULT_MILE_PACE_MIN = 8.0
+
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -84,6 +87,13 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
             "date": ""
         }
 
+def meters_to_bike_time(meters: float) -> str:
+    miles = meters / 1609.34
+    minutes = miles * DEFAULT_MILE_PACE_MIN
+    mins = int(minutes)
+    secs = int((minutes - mins) * 60)
+    return f"{mins}:{secs:02d} on stationary bike (hard effort)"
+
 def get_suggestions(line: str) -> list:
     low = line.lower()
     suggestions = []
@@ -93,7 +103,6 @@ def get_suggestions(line: str) -> list:
                 name = sub.get("name", "")
                 if name and name not in suggestions:
                     suggestions.append(name)
-    # Common easier fallbacks
     if "pull" in low:
         suggestions.extend(["TRX row", "Lat pulldown", "Inverted row", "Dumbbell row"])
     if "squat" in low:
@@ -106,25 +115,40 @@ def adapt_wod(raw: str) -> str:
     adapted = []
     adapted.append("=== ADAPTED FOR YOUR SETUP ===")
     adapted.append("(Only missing equipment or stated limitations. Stationary bike for all cardio.)")
+    adapted.append(f"(Bike time for runs uses a default {DEFAULT_MILE_PACE_MIN} min/mile pace.)")
     adapted.append("")
     for line in raw.splitlines():
         low = line.lower()
         matched = False
-        for key, info in SUBS["movements"].items():
-            if key.replace("_", " ") in low or key in low or key.replace("_", "") in low:
-                for sub in info["substitutes"]:
-                    if info.get("always_substitute"):
-                        adapted.append(f"  → {line.strip()}  |  Use: {sub['name']}")
-                        if "notes" in sub:
-                            adapted.append(f"     ({sub['notes']})")
-                        matched = True
+        # Auto-detect run distances and convert
+        run_match = re.search(r"(\d[\d,]*)\s*(m|meter|metre|mile)", low)
+        if "run" in low and run_match:
+            num = float(run_match.group(1).replace(",", ""))
+            unit = run_match.group(2)
+            meters = num * 1609.34 if "mile" in unit else num
+            bike_time = meters_to_bike_time(meters)
+            adapted.append(f"  → {line.strip()}  |  Use: {bike_time}")
+            matched = True
+        else:
+            for key, info in SUBS["movements"].items():
+                if key.replace("_", " ") in low or key in low or key.replace("_", "") in low:
+                    for sub in info["substitutes"]:
+                        if info.get("always_substitute"):
+                            name = sub['name']
+                            if "stationary bike" in name.lower() and "run" in low:
+                                # already handled above
+                                continue
+                            adapted.append(f"  → {line.strip()}  |  Use: {name}")
+                            if "notes" in sub:
+                                adapted.append(f"     ({sub['notes']})")
+                            matched = True
+                            break
+                        else:
+                            adapted.append(line)
+                            matched = True
+                            break
+                    if matched:
                         break
-                    else:
-                        adapted.append(line)
-                        matched = True
-                        break
-                if matched:
-                    break
         if not matched:
             adapted.append(line)
     adapted.append("")
