@@ -24,11 +24,12 @@ Lightweight Dockerized app that:
 - Bench
 - Dip attachments
 - Floor / pull-up bar / dip ab work
+- **Stationary bike** (preferred for all monostructural cardio: air bike, ski erg, rower, running)
 
 **Limitation example:** Cannot perform barbell overhead squat.
 
 ## Substitutions
-Based on official CrossFit substitution guidance and established community practices (preserve stimulus: same movement pattern, similar load/volume effect). Mapped from known sources rather than invented.
+Based on official CrossFit substitution guidance and established community practices (preserve stimulus: same movement pattern, similar load/volume effect). Mapped from known sources rather than invented. Stationary bike is the default substitute for air bike, ski erg, rower, and running (time- or calorie-matched).
 
 ## Quick Start (Docker)
 ```bash
