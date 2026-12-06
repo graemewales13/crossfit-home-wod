@@ -171,7 +171,8 @@ async def home():
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <select id="swap-{i}" style="flex:1; min-width:160px;">{options}</select>
             <input type="text" id="custom-{i}" placeholder="custom swap" style="flex:1; min-width:120px;">
-            <input type="text" id="weight-{i}" placeholder="weight used" style="width:140px;">
+            <input type="number" id="weight-{i}" placeholder="kg" step="0.5" min="0" style="width:100px;">
+            <span style="opacity:0.7;">kg</span>
           </div>
         </div>
         """
@@ -205,7 +206,7 @@ a {{ color: #ff6b35; }}
     <div class="context">{context}</div>
     <h3 style="margin-top:20px;">Today's Workout</h3>
     <div id="exercises">{exercise_html}</div>
-    <button onclick="applyAndPrepare()" style="margin-top:12px;">Update & Prepare Log</button>
+    <button type="button" onclick="applyAndPrepare()" style="margin-top:12px;">Update Swaps & Weights</button>
   </div>
   <div class="card">
     <h3>Log Result</h3>
@@ -217,7 +218,7 @@ a {{ color: #ff6b35; }}
       <input type="text" name="total_time" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34"><br>
       <label>Notes:</label><br>
       <textarea name="notes" rows="2" style="width:100%; margin:8px 0;"></textarea><br>
-      <button type="submit">Save Log</button>
+      <button type="submit">Submit Log</button>
     </form>
   </div>
   <div class="card history">
@@ -239,14 +240,14 @@ function applyAndPrepare() {{
     let display = original;
     if (chosen) display += '  |  ' + chosen;
     if (weight) {{
-      display += '  |  ' + weight;
-      weights.push(original.split('|')[0].trim() + ': ' + weight);
+      display += '  |  ' + weight + 'kg';
+      weights.push(original.split('|')[0].trim() + ': ' + weight + 'kg');
     }}
     final.push(display);
   }});
   document.getElementById('adapted-input').value = final.join('\\n');
   document.getElementById('weights-input').value = weights.join('\\n');
-  alert('Ready to log. Enter time and save.');
+  alert('Swaps and weights updated. Enter time and hit Submit Log.');
 }}
 async function loadHistory() {{
   const res = await fetch('/history');
