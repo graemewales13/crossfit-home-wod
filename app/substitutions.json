@@ -1,5 +1,5 @@
 {
-  "principles": "Substitutions preserve the intended stimulus (movement pattern, primary muscles, relative intensity). Sources: CrossFit.com FAQ/Substitutions, Morning Chalk Up movement guides, Misfit Athletics scaling toolkit, common affiliate practices. Not invented.",
+  "principles": "Substitutions preserve the intended stimulus (movement pattern, primary muscles, relative intensity). Sources: CrossFit.com FAQ/Substitutions, Morning Chalk Up movement guides, Misfit Athletics scaling toolkit, common affiliate practices. Not invented. Stationary bike is preferred for all monostructural cardio (air bike, ski erg, rower, run).",
   "equipment": [
     "barbell",
     "squat_rack",
@@ -12,7 +12,8 @@
     "ab_wheel",
     "bench",
     "dip_attachments",
-    "floor"
+    "floor",
+    "stationary_bike"
   ],
   "limitations": ["no_barbell_overhead_squat"],
   "movements": {
@@ -105,20 +106,39 @@
       ]
     },
     "row": {
-      "pattern": "cardio / horizontal pull",
+      "pattern": "cardio",
       "substitutes": [
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred cardio substitute. Match time or approximate calories."},
         {"name": "Cable row (timed or rep equivalent)", "equipment": ["cable_row"]},
-        {"name": "TRX row", "equipment": ["trx"]},
-        {"name": "Dumbbell row", "equipment": ["dumbbells"]},
-        {"name": "Running in place or burpees (time matched)", "equipment": ["floor"]}
+        {"name": "TRX row", "equipment": ["trx"]}
+      ]
+    },
+    "air_bike": {
+      "pattern": "cardio",
+      "substitutes": [
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred. Match duration and relative intensity."},
+        {"name": "Burpees (time matched)", "equipment": ["floor"]}
+      ]
+    },
+    "ski_erg": {
+      "pattern": "cardio",
+      "substitutes": [
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred monostructural substitute."},
+        {"name": "Cable row intervals", "equipment": ["cable_row"]}
+      ]
+    },
+    "skierg": {
+      "pattern": "cardio",
+      "substitutes": [
+        {"name": "Stationary bike (time or calorie matched)", "equipment": ["stationary_bike"], "notes": "Preferred monostructural substitute."}
       ]
     },
     "run": {
       "pattern": "cardio",
       "substitutes": [
+        {"name": "Stationary bike (time matched)", "equipment": ["stationary_bike"], "notes": "Preferred. Match the expected duration of the run."},
         {"name": "Burpees (time matched)", "equipment": ["floor"]},
-        {"name": "Jumping jacks or high knees", "equipment": ["floor"]},
-        {"name": "Cable row intervals", "equipment": ["cable_row"]}
+        {"name": "Jumping jacks or high knees", "equipment": ["floor"]}
       ]
     },
     "double_under": {
@@ -126,7 +146,8 @@
       "substitutes": [
         {"name": "Single unders (more volume)", "notes": "If no rope, use tuck jumps or burpees."},
         {"name": "Tuck jumps", "equipment": ["floor"]},
-        {"name": "Burpees", "equipment": ["floor"]}
+        {"name": "Burpees", "equipment": ["floor"]},
+        {"name": "Stationary bike sprint intervals", "equipment": ["stationary_bike"]}
       ]
     },
     "toes_to_bar": {
