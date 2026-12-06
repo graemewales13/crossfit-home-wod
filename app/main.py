@@ -43,7 +43,6 @@ def init_db():
 init_db()
 
 def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
-    """Scrape today's (or given date's) WOD directly from CrossFit.com."""
     try:
         if date:
             url = f"https://www.crossfit.com/workout/{date[:4]}/{date[5:7]}/"
@@ -85,6 +84,24 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
             "date": ""
         }
 
+def get_suggestions(line: str) -> list:
+    low = line.lower()
+    suggestions = []
+    for key, info in SUBS["movements"].items():
+        if key.replace("_", " ") in low or key in low:
+            for sub in info.get("substitutes", []):
+                name = sub.get("name", "")
+                if name and name not in suggestions:
+                    suggestions.append(name)
+    # Common easier fallbacks
+    if "pull" in low:
+        suggestions.extend(["TRX row", "Lat pulldown", "Inverted row", "Dumbbell row"])
+    if "squat" in low:
+        suggestions.extend(["Goblet squat", "Air squat", "DB squat"])
+    if "clean" in low or "snatch" in low:
+        suggestions.extend(["Dumbbell clean", "Dumbbell snatch", "Hang power clean"])
+    return list(dict.fromkeys(suggestions))[:6]
+
 def adapt_wod(raw: str) -> str:
     adapted = []
     adapted.append("=== ADAPTED FOR YOUR SETUP ===")
@@ -122,10 +139,15 @@ async def home():
     lines = [l for l in adapted.splitlines() if l.strip() and not l.startswith("===") and not l.startswith("(") and not l.startswith("Principle")]
     swap_html = ""
     for i, line in enumerate(lines):
+        suggestions = get_suggestions(line)
+        options = "<option value=\"\">-- keep or choose easier --</option>"
+        for s in suggestions:
+            options += f"<option value=\"{s}\">{s}</option>"
         swap_html += f"""
         <div style="margin:8px 0; display:flex; gap:8px; align-items:center;">
           <span style="flex:1;">{line}</span>
-          <input type="text" id="swap-{i}" placeholder="Swap to..." style="width:180px;" value="">
+          <select id="swap-{i}" style="width:220px;">{options}</select>
+          <input type="text" id="custom-{i}" placeholder="or type custom" style="width:140px;">
         </div>
         """
     html = f"""
@@ -142,7 +164,7 @@ h1 {{ color: #ff6b35; }}
 .card {{ background: #1a1a1a; border-radius: 12px; padding: 20px; margin: 15px 0; border: 1px solid #333; }}
 pre {{ white-space: pre-wrap; background: #111; padding: 15px; border-radius: 8px; overflow-x: auto; }}
 .context {{ background: #1f1f1f; padding: 15px; border-radius: 8px; font-size: 0.95rem; line-height: 1.5; }}
-button, input, textarea {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
+button, input, textarea, select {{ background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 6px; font-size: 1rem; }}
 button {{ background: #ff6b35; border: none; cursor: pointer; font-weight: bold; }}
 button:hover {{ background: #e55a2b; }}
 .history {{ margin-top: 30px; }}
@@ -159,7 +181,7 @@ a {{ color: #ff6b35; }}
     <pre>{wod['raw']}</pre>
     <h3>Context / Stimulus & Strategy</h3>
     <div class="context"><pre>{context}</pre></div>
-    <h3>Adapted (edit swaps below)</h3>
+    <h3>Adapted — choose easier option or type custom</h3>
     <div id="adapted-lines">{swap_html}</div>
     <button onclick="applySwaps()" style="margin-top:10px;">Apply Swaps</button>
     <pre id="final-adapted" style="margin-top:15px;">{adapted}</pre>
@@ -187,9 +209,11 @@ function applySwaps() {{
   let final = [];
   lines.forEach((div, i) => {{
     const original = div.querySelector('span').textContent;
-    const swap = document.getElementById('swap-' + i).value.trim();
-    if (swap) {{
-      final.push(original + '  |  Swapped to: ' + swap);
+    const sel = document.getElementById('swap-' + i);
+    const custom = document.getElementById('custom-' + i).value.trim();
+    const chosen = custom || (sel && sel.value);
+    if (chosen) {{
+      final.push(original + '  |  Swapped to: ' + chosen);
     }} else {{
       final.push(original);
     }}
