@@ -46,7 +46,6 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
     """Scrape today's (or given date's) WOD directly from CrossFit.com."""
     try:
         if date:
-            # Expect YYYY-MM-DD or similar; build URL if needed
             url = f"https://www.crossfit.com/workout/{date[:4]}/{date[5:7]}/"
         else:
             url = "https://www.crossfit.com/"
@@ -54,15 +53,12 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         r.raise_for_status()
         text = r.text
 
-        # Extract title
         title_match = re.search(r"###\s*\[(.*?)\]", text)
         title = title_match.group(1) if title_match else "WOD"
 
-        # Extract main workout text (rough)
         wod_match = re.search(r"###\s*\[.*?\]\(/\d+\)\s*\n\s*\n(.*?)(?=\*\*Stimulus|\*\*Find a gym|Loading\.\.\.|$)", text, re.DOTALL)
         raw = wod_match.group(1).strip() if wod_match else "Could not parse WOD"
 
-        # Extract context sections
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option"]:
             pattern = rf"\*\*{heading}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
@@ -73,12 +69,11 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
                 context_parts.append(cleaned)
         context = "\n\n".join(context_parts) if context_parts else "(No additional context found)"
 
-        page_url = r.url
         return {
             "title": title,
             "raw": raw,
             "context": context,
-            "url": str(page_url),
+            "url": str(r.url),
             "date": datetime.now().isoformat()
         }
     except Exception as e:
@@ -91,7 +86,6 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         }
 
 def adapt_wod(raw: str) -> str:
-    """Simple keyword-based adaptation using the substitution map."""
     adapted = []
     adapted.append("=== ADAPTED FOR YOUR SETUP ===")
     adapted.append("(Only missing equipment or stated limitations. Stationary bike for all cardio.)")
@@ -125,6 +119,15 @@ async def home():
     wod = scrape_crossfit_wod()
     adapted = adapt_wod(wod["raw"])
     context = wod.get("context", "")
+    lines = [l for l in adapted.splitlines() if l.strip() and not l.startswith("===") and not l.startswith("(") and not l.startswith("Principle")]
+    swap_html = ""
+    for i, line in enumerate(lines):
+        swap_html += f"""
+        <div style="margin:8px 0; display:flex; gap:8px; align-items:center;">
+          <span style="flex:1;">{line}</span>
+          <input type="text" id="swap-{i}" placeholder="Swap to..." style="width:180px;" value="">
+        </div>
+        """
     html = f"""
 <!DOCTYPE html>
 <html lang="en">
@@ -156,14 +159,16 @@ a {{ color: #ff6b35; }}
     <pre>{wod['raw']}</pre>
     <h3>Context / Stimulus & Strategy</h3>
     <div class="context"><pre>{context}</pre></div>
-    <h3>Adapted</h3>
-    <pre>{adapted}</pre>
+    <h3>Adapted (edit swaps below)</h3>
+    <div id="adapted-lines">{swap_html}</div>
+    <button onclick="applySwaps()" style="margin-top:10px;">Apply Swaps</button>
+    <pre id="final-adapted" style="margin-top:15px;">{adapted}</pre>
   </div>
   <div class="card">
     <h3>Log Result</h3>
     <form method="post" action="/log">
       <input type="hidden" name="original" value="{wod['raw'].replace('"', '"')}">
-      <input type="hidden" name="adapted" value="{adapted.replace('"', '"')}">
+      <input type="hidden" name="adapted" id="adapted-input" value="{adapted.replace('"', '"')}">
       <label>Result (time / rounds / load):</label><br>
       <input type="text" name="result" style="width:100%; margin:8px 0;" placeholder="e.g. 12:34 or 5 rounds + 12"><br>
       <label>Notes:</label><br>
@@ -177,6 +182,22 @@ a {{ color: #ff6b35; }}
   </div>
 </div>
 <script>
+function applySwaps() {{
+  const lines = document.querySelectorAll('#adapted-lines > div');
+  let final = [];
+  lines.forEach((div, i) => {{
+    const original = div.querySelector('span').textContent;
+    const swap = document.getElementById('swap-' + i).value.trim();
+    if (swap) {{
+      final.push(original + '  |  Swapped to: ' + swap);
+    }} else {{
+      final.push(original);
+    }}
+  }});
+  const text = final.join('\\n');
+  document.getElementById('final-adapted').textContent = text;
+  document.getElementById('adapted-input').value = text;
+}}
 async function loadHistory() {{
   const res = await fetch('/history');
   const data = await res.json();
