@@ -20,8 +20,6 @@ SUBS_PATH = Path(__file__).parent / "substitutions.json"
 with open(SUBS_PATH) as f:
     SUBS = json.load(f)
 
-WOD_API = "https://wod-crossfit.fly.dev/api/v1/wod"
-
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -44,48 +42,53 @@ def init_db():
 
 init_db()
 
-def fetch_full_context(url: str) -> str:
-    """Scrape the CrossFit page for stimulus, strategy, and scaling options."""
+def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
+    """Scrape today's (or given date's) WOD directly from CrossFit.com."""
     try:
+        if date:
+            # Expect YYYY-MM-DD or similar; build URL if needed
+            url = f"https://www.crossfit.com/workout/{date[:4]}/{date[5:7]}/"
+        else:
+            url = "https://www.crossfit.com/"
         r = httpx.get(url, timeout=15, follow_redirects=True)
         r.raise_for_status()
         text = r.text
-        # Rough extraction of useful sections
-        sections = []
-        for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
-            pattern = rf"{heading}[\s\S]*?(?=\*\*|###|<h|Find a gym|Loading|$)"
+
+        # Extract title
+        title_match = re.search(r"###\s*\[(.*?)\]", text)
+        title = title_match.group(1) if title_match else "WOD"
+
+        # Extract main workout text (rough)
+        wod_match = re.search(r"###\s*\[.*?\]\(/\d+\)\s*\n\s*\n(.*?)(?=\*\*Stimulus|\*\*Find a gym|Loading\.\.\.|$)", text, re.DOTALL)
+        raw = wod_match.group(1).strip() if wod_match else "Could not parse WOD"
+
+        # Extract context sections
+        context_parts = []
+        for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option"]:
+            pattern = rf"\*\*{heading}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
             match = re.search(pattern, text, re.IGNORECASE)
             if match:
                 cleaned = re.sub(r"<[^>]+>", "", match.group(0))
                 cleaned = re.sub(r"\s+", " ", cleaned).strip()
-                sections.append(cleaned)
-        return "\n\n".join(sections) if sections else "(No additional context found)"
-    except Exception:
-        return "(Could not fetch full page context)"
+                context_parts.append(cleaned)
+        context = "\n\n".join(context_parts) if context_parts else "(No additional context found)"
 
-def fetch_wod(date: Optional[str] = None) -> dict:
-    try:
-        params = {}
-        if date:
-            params["date"] = date
-        r = httpx.get(WOD_API, params=params, timeout=10)
-        r.raise_for_status()
-        data = r.json()
-        if data.get("ok") and data.get("data"):
-            wod = data["data"][0]
-            url = wod.get("url") or wod.get("current") or ""
-            context = fetch_full_context(url) if url else ""
-            return {
-                "title": wod.get("title", "WOD"),
-                "raw": wod.get("wodRaw", ""),
-                "html": wod.get("wodHtml", ""),
-                "context": context,
-                "date": wod.get("publishedOn", datetime.now().isoformat()),
-                "url": url
-            }
+        page_url = r.url
+        return {
+            "title": title,
+            "raw": raw,
+            "context": context,
+            "url": str(page_url),
+            "date": datetime.now().isoformat()
+        }
     except Exception as e:
-        return {"title": "Error", "raw": f"Could not fetch WOD: {e}", "html": "", "context": "", "date": "", "url": ""}
-    return {"title": "No WOD", "raw": "No data", "html": "", "context": "", "date": "", "url": ""}
+        return {
+            "title": "Error",
+            "raw": f"Could not scrape CrossFit.com: {e}",
+            "context": "",
+            "url": "",
+            "date": ""
+        }
 
 def adapt_wod(raw: str) -> str:
     """Simple keyword-based adaptation using the substitution map."""
@@ -106,11 +109,9 @@ def adapt_wod(raw: str) -> str:
                         matched = True
                         break
                     else:
-                        # Keep if equipment available and no forced substitute
-                        if not info.get("always_substitute"):
-                            adapted.append(line)
-                            matched = True
-                            break
+                        adapted.append(line)
+                        matched = True
+                        break
                 if matched:
                     break
         if not matched:
@@ -121,7 +122,7 @@ def adapt_wod(raw: str) -> str:
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    wod = fetch_wod()
+    wod = scrape_crossfit_wod()
     adapted = adapt_wod(wod["raw"])
     context = wod.get("context", "")
     html = f"""
@@ -215,4 +216,4 @@ async def history():
 
 @app.get("/api/wod")
 async def api_wod():
-    return fetch_wod()
+    return scrape_crossfit_wod()
