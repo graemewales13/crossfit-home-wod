@@ -55,34 +55,54 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         r.raise_for_status()
         text = r.text
 
-        headers = list(re.finditer(r"###\s*\[(.*?)\]\(/(\d+)\)", text))
-        if not headers:
-            return {"title": "No WOD", "raw": "Could not find any workouts on the page", "context": "", "url": url, "date": ""}
+        # Try multiple patterns for the first WOD block
+        patterns = [
+            r"###\s*\[(.*?)\]\(/(\d+)\)([\s\S]*?)(?=###\s*\[|Loading\.\.\.|$)",
+            r"<h3[^>]*>.*?<a[^>]*href=\"/(\d+)\"[^>]*>(.*?)</a>.*?</h3>([\s\S]*?)(?=<h3|$)",
+            r"(/26\d{4})([\s\S]{50,2000}?Stimulus and Strategy)"
+        ]
 
-        first = headers[0]
-        title = first.group(1)
-        start = first.end()
-        end = headers[1].start() if len(headers) > 1 else len(text)
-        block = text[start:end]
+        title = "WOD"
+        block = ""
+        for pat in patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                if len(m.groups()) >= 2:
+                    title = m.group(1) if m.group(1) else m.group(2)
+                    block = m.group(0)
+                else:
+                    block = m.group(0)
+                break
+
+        if not block:
+            # Fallback: grab a chunk after the first date-like number
+            m = re.search(r"(26\d{4})([\s\S]{100,4000})", text)
+            if m:
+                title = m.group(1)
+                block = m.group(0)
+
+        if not block:
+            return {"title": "No WOD", "raw": "Could not parse page. Check CrossFit.com manually.", "context": "", "url": url, "date": ""}
 
         block_clean = re.sub(r"<[^>]+>", "", block)
+        block_clean = re.sub(r"&nbsp;", " ", block_clean)
 
-        raw_match = re.search(r"(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", block_clean, re.DOTALL | re.IGNORECASE)
+        raw_match = re.search(r"(.*?)(?=Stimulus and Strategy|Intermediate option|Beginner option|Resources|Find a gym|$)", block_clean, re.DOTALL | re.IGNORECASE)
         raw = raw_match.group(1).strip() if raw_match else block_clean.strip()
         raw = re.sub(r"\n{3,}", "\n\n", raw)
 
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
-            pattern = rf"\*\*{re.escape(heading)}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
+            pattern = rf"{re.escape(heading)}[\s\S]*?(?=Stimulus|Intermediate|Beginner|Resources|Find a gym|###|$)
+"
             match = re.search(pattern, block_clean, re.IGNORECASE)
             if match:
-                cleaned = match.group(0).strip()
-                context_parts.append(cleaned)
+                context_parts.append(match.group(0).strip())
         context = "\n\n".join(context_parts) if context_parts else "(No additional context found)"
 
         return {
             "title": title,
-            "raw": raw,
+            "raw": raw or "Could not extract workout text",
             "context": context,
             "url": url,
             "date": datetime.now().isoformat()
