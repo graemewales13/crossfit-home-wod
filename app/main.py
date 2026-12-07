@@ -45,6 +45,13 @@ def init_db():
 
 init_db()
 
+def clean_html(text: str) -> str:
+    text = re.sub(r"<[^>]+>", "", text)
+    text = text.replace("&nbsp;", " ")
+    text = text.replace("&", "&")
+    text = text.replace(""", "\"")
+    return text
+
 def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
     try:
         now = datetime.now()
@@ -65,8 +72,7 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         end = headers[1].start() if len(headers) > 1 else len(text)
         block = text[start:end]
 
-        block_clean = re.sub(r"<[^>]+>", "", block)
-        block_clean = re.sub(r"&nbsp;|&|"", " ", block_clean)
+        block_clean = clean_html(block)
 
         raw_match = re.search(r"(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", block_clean, re.DOTALL | re.IGNORECASE)
         raw = raw_match.group(1).strip() if raw_match else block_clean.strip()
