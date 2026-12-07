@@ -47,34 +47,43 @@ init_db()
 
 def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
     try:
-        # Prefer the monthly archive which contains full context
         now = datetime.now()
         year = date[:4] if date else str(now.year)
         month = date[5:7] if date else f"{now.month:02d}"
         url = f"https://www.crossfit.com/workout/{year}/{month}/"
-        r = httpx.get(url, timeout=15, follow_redirects=True)
+        r = httpx.get(url, timeout=20, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"})
         r.raise_for_status()
         text = r.text
 
-        # Grab the first (most recent) WOD block
-        title_match = re.search(r"###\s*\[(.*?)\]", text)
-        title = title_match.group(1) if title_match else "WOD"
+        # Find all WOD headers
+        headers = list(re.finditer(r"###\s*\[(.*?)\]\(/(\d+)\)", text))
+        if not headers:
+            return {"title": "No WOD", "raw": "Could not find any workouts on the page", "context": "", "url": url, "date": ""}
 
-        # Extract the full first WOD including stimulus
-        block_match = re.search(r"###\s*\[.*?\]\(/\d+\)\s*\n\s*\n(.*?)(?=###\s*\[|Loading\.\.\.|$)", text, re.DOTALL)
-        full_block = block_match.group(1).strip() if block_match else "Could not parse"
+        # Take the first (most recent) one
+        first = headers[0]
+        title = first.group(1)
+        start = first.end()
+        end = headers[1].start() if len(headers) > 1 else len(text)
+        block = text[start:end]
 
-        # Split raw WOD from context
-        raw_match = re.search(r"^(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", full_block, re.DOTALL)
-        raw = raw_match.group(1).strip() if raw_match else full_block
+        # Clean HTML tags roughly
+        block_clean = re.sub(r"<[^>]+>", "", block)
+        block_clean = re.sub(r"&nbsp;|&|"", " ", block_clean)
 
+        # Extract raw WOD (everything before Stimulus)
+        raw_match = re.search(r"(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", block_clean, re.DOTALL | re.IGNORECASE)
+        raw = raw_match.group(1).strip() if raw_match else block_clean.strip()
+        raw = re.sub(r"\n{3,}", "\n\n", raw)
+
+        # Extract context sections
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
-            pattern = rf"\*\*{heading}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
-            match = re.search(pattern, full_block, re.IGNORECASE)
+            pattern = rf"\*\*{re.escape(heading)}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)
+"
+            match = re.search(pattern, block_clean, re.IGNORECASE)
             if match:
-                cleaned = re.sub(r"<[^>]+>", "", match.group(0))
-                cleaned = re.sub(r"\s+", " ", cleaned).strip()
+                cleaned = match.group(0).strip()
                 context_parts.append(cleaned)
         context = "\n\n".join(context_parts) if context_parts else "(No additional context found)"
 
@@ -82,13 +91,13 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
             "title": title,
             "raw": raw,
             "context": context,
-            "url": str(r.url),
+            "url": url,
             "date": datetime.now().isoformat()
         }
     except Exception as e:
         return {
             "title": "Error",
-            "raw": f"Could not scrape CrossFit.com: {e}",
+            "raw": f"Could not scrape CrossFit.com: {str(e)}",
             "context": "",
             "url": "",
             "date": ""
