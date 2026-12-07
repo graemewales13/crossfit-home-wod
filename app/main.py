@@ -55,28 +55,23 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         r.raise_for_status()
         text = r.text
 
-        # Find all WOD headers
         headers = list(re.finditer(r"###\s*\[(.*?)\]\(/(\d+)\)", text))
         if not headers:
             return {"title": "No WOD", "raw": "Could not find any workouts on the page", "context": "", "url": url, "date": ""}
 
-        # Take the first (most recent) one
         first = headers[0]
         title = first.group(1)
         start = first.end()
         end = headers[1].start() if len(headers) > 1 else len(text)
         block = text[start:end]
 
-        # Clean HTML tags roughly
         block_clean = re.sub(r"<[^>]+>", "", block)
         block_clean = re.sub(r"&nbsp;|&|"", " ", block_clean)
 
-        # Extract raw WOD (everything before Stimulus)
         raw_match = re.search(r"(.*?)(?=\*\*Stimulus|\*\*Intermediate|\*\*Beginner|\*\*Resources|\*\*Find a gym|$)", block_clean, re.DOTALL | re.IGNORECASE)
         raw = raw_match.group(1).strip() if raw_match else block_clean.strip()
         raw = re.sub(r"\n{3,}", "\n\n", raw)
 
-        # Extract context sections
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
             pattern = rf"\*\*{re.escape(heading)}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
