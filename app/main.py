@@ -79,8 +79,7 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         # Extract context sections
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
-            pattern = rf"\*\*{re.escape(heading)}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)
-"
+            pattern = rf"\*\*{re.escape(heading)}\*\*[\s\S]*?(?=\*\*|###|Find a gym|Loading|$)"
             match = re.search(pattern, block_clean, re.IGNORECASE)
             if match:
                 cleaned = match.group(0).strip()
