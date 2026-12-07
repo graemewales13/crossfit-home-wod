@@ -55,7 +55,6 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
         r.raise_for_status()
         text = r.text
 
-        # Try multiple patterns for the first WOD block
         patterns = [
             r"###\s*\[(.*?)\]\(/(\d+)\)([\s\S]*?)(?=###\s*\[|Loading\.\.\.|$)",
             r"<h3[^>]*>.*?<a[^>]*href=\"/(\d+)\"[^>]*>(.*?)</a>.*?</h3>([\s\S]*?)(?=<h3|$)",
@@ -75,7 +74,6 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
                 break
 
         if not block:
-            # Fallback: grab a chunk after the first date-like number
             m = re.search(r"(26\d{4})([\s\S]{100,4000})", text)
             if m:
                 title = m.group(1)
@@ -93,8 +91,7 @@ def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
 
         context_parts = []
         for heading in ["Stimulus and Strategy", "Intermediate option", "Beginner option", "Resources"]:
-            pattern = rf"{re.escape(heading)}[\s\S]*?(?=Stimulus|Intermediate|Beginner|Resources|Find a gym|###|$)
-"
+            pattern = heading + r"[\s\S]*?(?=Stimulus|Intermediate|Beginner|Resources|Find a gym|###|$)"
             match = re.search(pattern, block_clean, re.IGNORECASE)
             if match:
                 context_parts.append(match.group(0).strip())
