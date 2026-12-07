@@ -49,7 +49,7 @@ def clean_html(text: str) -> str:
     text = re.sub(r"<[^>]+>", "", text)
     text = text.replace("&nbsp;", " ")
     text = text.replace("&", "&")
-    text = text.replace(""", "\"")
+    text = text.replace(""", '"')
     return text
 
 def scrape_crossfit_wod(date: Optional[str] = None) -> dict:
